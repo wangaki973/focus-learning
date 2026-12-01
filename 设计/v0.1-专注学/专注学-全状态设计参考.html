@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>学习视频 App · 全状态设计参考</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-strong: #115e59;
+      --primary-soft: #ccfbf1;
+      --ink: #17202a;
+      --muted: #667476;
+      --line: #dfe7e6;
+      --surface: #ffffff;
+      --canvas: #edf2f1;
+      --warning: #a15c00;
+      --warning-soft: #fff4dc;
+      --danger: #b42318;
+      --danger-soft: #ffebe9;
+      --info: #175cd3;
+      --info-soft: #eaf2ff;
+      --success: #067647;
+      --success-soft: #e8f8f0;
+      --shadow: 0 16px 44px rgba(24, 43, 41, .08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      line-height: 1.6;
+    }
+
+    a { color: inherit; }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 20px;
+      border-right: 1px solid var(--line);
+      background: rgba(255, 255, 255, .9);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 14px;
+      background: var(--primary);
+      color: white;
+      font-weight: 800;
+    }
+
+    .brand strong { display: block; font-size: 15px; }
+    .brand span { color: var(--muted); font-size: 11px; }
+
+    nav { display: grid; gap: 5px; }
+    nav a {
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: #536261;
+      font-size: 13px;
+      text-decoration: none;
+    }
+    nav a:hover, nav a:focus-visible { outline: none; background: var(--primary-soft); color: var(--primary-strong); }
+
+    main { min-width: 0; padding: 52px clamp(24px, 5vw, 76px) 90px; }
+    .hero { max-width: 900px; margin-bottom: 44px; }
+    .eyebrow { margin: 0 0 8px; color: var(--primary); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    h1 { margin: 0 0 14px; font-size: clamp(32px, 5vw, 52px); line-height: 1.12; letter-spacing: -.035em; }
+    .hero > p { max-width: 760px; margin: 0; color: #536261; font-size: 16px; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 26px;
+    }
+
+    .summary-card {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, .78);
+    }
+    .summary-card strong { display: block; margin-bottom: 3px; font-size: 19px; }
+    .summary-card span { color: var(--muted); font-size: 12px; }
+
+    section.doc-section { margin-top: 64px; scroll-margin-top: 28px; }
+    .section-head { max-width: 860px; margin-bottom: 22px; }
+    .section-head h2 { margin: 0 0 8px; font-size: 28px; letter-spacing: -.02em; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .state-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .state-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .state-meta { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .state-meta strong { font-size: 14px; }
+    .tag { padding: 4px 8px; border-radius: 99px; background: #edf4f3; color: #526563; font-size: 10px; font-weight: 750; letter-spacing: .04em; }
+    .tag.required { background: var(--primary-soft); color: var(--primary-strong); }
+    .tag.error { background: var(--danger-soft); color: var(--danger); }
+    .tag.warning { background: var(--warning-soft); color: var(--warning); }
+
+    .phone-stage { min-height: 420px; display: grid; place-items: center; padding: 22px; background: #f4f7f6; }
+    .mini-phone { position: relative; width: 250px; height: 380px; overflow: hidden; border: 7px solid #1c2726; border-radius: 30px; background: #f6f9f8; box-shadow: 0 16px 34px rgba(23, 32, 42, .14); }
+    .mini-status { display: flex; height: 28px; align-items: center; justify-content: space-between; padding: 0 13px; font-size: 8px; font-weight: 700; }
+    .mini-header { display: flex; min-height: 58px; align-items: center; justify-content: space-between; padding: 10px 13px; }
+    .mini-header h3 { margin: 0; font-size: 16px; }
+    .mini-header p { margin: 2px 0 0; color: var(--muted); font-size: 8px; }
+    .mini-action { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--primary); font-size: 15px; font-weight: 800; }
+    .mini-content { padding: 8px 12px 16px; }
+    .mini-label { display: flex; justify-content: space-between; margin-bottom: 8px; color: var(--muted); font-size: 8px; }
+    .mini-list { display: grid; gap: 7px; }
+    .mini-row { display: grid; grid-template-columns: 44px 1fr 10px; gap: 8px; align-items: center; min-height: 59px; padding: 7px; border: 1px solid var(--line); border-radius: 13px; background: white; }
+    .mini-cover { display: grid; width: 44px; height: 45px; place-items: center; border-radius: 10px; background: linear-gradient(145deg, #99f6e4, #0f766e); color: white; font-size: 10px; font-weight: 800; }
+    .mini-row strong { display: block; margin-bottom: 5px; overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+    .mini-row small { display: block; color: var(--muted); font-size: 7px; }
+    .mini-progress { height: 3px; margin-top: 6px; border-radius: 9px; background: #e5ebea; }
+    .mini-progress i { display: block; width: var(--w, 40%); height: 100%; border-radius: inherit; background: var(--primary); }
+
+    .center-state { display: grid; height: 284px; place-items: center; padding: 24px; text-align: center; }
+    .center-state .state-inner { max-width: 190px; }
+    .state-icon { display: grid; width: 58px; height: 58px; margin: 0 auto 14px; place-items: center; border-radius: 18px; background: var(--primary-soft); color: var(--primary-strong); font-size: 21px; font-weight: 800; }
+    .state-icon.warning { background: var(--warning-soft); color: var(--warning); }
+    .state-icon.error { background: var(--danger-soft); color: var(--danger); }
+    .state-icon.info { background: var(--info-soft); color: var(--info); }
+    .center-state h4 { margin: 0 0 6px; font-size: 13px; }
+    .center-state p { margin: 0 0 14px; color: var(--muted); font-size: 9px; line-height: 1.6; }
+    .mini-button { min-height: 32px; padding: 0 13px; border: 0; border-radius: 10px; background: var(--primary); color: white; font-size: 9px; font-weight: 700; }
+    .mini-button.secondary { border: 1px solid var(--line); background: white; color: #425251; }
+    .button-group { display: flex; justify-content: center; gap: 7px; }
+
+    .skeleton { overflow: hidden; position: relative; background: #e7eceb; }
+    .skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.72), transparent); animation: shimmer 1.4s infinite; }
+    @keyframes shimmer { to { transform: translateX(100%); } }
+    .skeleton-line { height: 8px; margin-bottom: 8px; border-radius: 5px; }
+    .skeleton-line.short { width: 55%; }
+
+    .notice { display: flex; gap: 8px; align-items: start; margin-bottom: 9px; padding: 9px; border-radius: 10px; color: #4b5b5a; font-size: 8px; line-height: 1.45; }
+    .notice.warning { background: var(--warning-soft); color: #754400; }
+    .notice.danger { background: var(--danger-soft); color: #8b1c13; }
+    .notice.info { background: var(--info-soft); color: #194d9b; }
+
+    .player-mini { height: 100%; background: #0b1211; color: white; }
+    .player-mini .mini-status { color: white; }
+    .player-title { display: flex; gap: 8px; align-items: center; padding: 10px 12px; font-size: 9px; font-weight: 650; }
+    .player-back { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 10px; background: rgba(255,255,255,.08); }
+    .player-view { display: grid; height: 210px; place-items: center; background: radial-gradient(circle at 60% 30%, rgba(45,212,191,.23), transparent 30%), #121e1d; }
+    .player-view span { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: rgba(255,255,255,.9); color: #0f766e; font-weight: 800; }
+    .player-bottom { padding: 14px; }
+    .player-line { height: 4px; border-radius: 6px; background: #35413f; }
+    .player-line i { display: block; width: 36%; height: 100%; border-radius: inherit; background: #2dd4bf; }
+    .player-buttons { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; color: #d8e2e1; font-size: 9px; }
+    .player-main { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: #2dd4bf; color: #0c2522; font-size: 14px; }
+
+    .partial-banner { margin: 0 12px 8px; padding: 8px 10px; border-radius: 10px; background: var(--warning-soft); color: #754400; font-size: 8px; }
+    .unavailable { opacity: .55; }
+    .mini-row .error-copy { color: var(--danger); }
+
+    .annotation { padding: 14px 16px 17px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .annotation strong { color: #3f4f4e; }
+
+    .toast-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .toast-item { display: flex; gap: 12px; align-items: start; padding: 15px; border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: var(--shadow); }
+    .toast-dot { width: 10px; height: 10px; flex: 0 0 10px; margin-top: 6px; border-radius: 50%; background: var(--success); }
+    .toast-item.warning .toast-dot { background: #e07a00; }
+    .toast-item.error .toast-dot { background: var(--danger); }
+    .toast-item.info .toast-dot { background: var(--info); }
+    .toast-item strong { display: block; margin-bottom: 3px; font-size: 13px; }
+    .toast-item span { color: var(--muted); font-size: 11px; }
+
+    .rules-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 18px; background: white; box-shadow: var(--shadow); }
+    table { width: 100%; min-width: 820px; border-collapse: collapse; }
+    th, td { padding: 13px 15px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: 12px; }
+    th { position: sticky; top: 0; background: #edf5f3; color: #39514f; font-size: 11px; letter-spacing: .03em; }
+    tr:last-child td { border-bottom: 0; }
+    td:first-child { width: 100px; color: var(--primary-strong); font-weight: 700; }
+    td:nth-child(2) { width: 180px; font-weight: 650; }
+
+    .boundary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+    .boundary-card { padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+    .boundary-card strong { display: block; margin-bottom: 6px; font-size: 13px; }
+    .boundary-card p { margin: 0; color: var(--muted); font-size: 11px; }
+
+    @media (max-width: 880px) {
+      .shell { display: block; }
+      aside { position: static; width: 100%; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      nav { grid-template-columns: repeat(2, 1fr); }
+      main { padding: 36px 16px 64px; }
+      .summary { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand"><span class="brand-mark">学</span><span><strong>学习视频 App</strong><span>全状态设计参考</span></span></div>
+      <nav aria-label="页面目录">
+        <a href="#overview">设计概览</a>
+        <a href="#core">核心状态</a>
+        <a href="#permission">权限状态</a>
+        <a href="#playback">播放状态</a>
+        <a href="#toast">Toast 汇总</a>
+        <a href="#boundary">边界情况</a>
+        <a href="#rules">交互规则</a>
+      </nav>
+    </aside>
+
+    <main>
+      <header id="overview" class="hero">
+        <p class="eyebrow">Design Reference · 2026-11-10</p>
+        <h1>让所有状态都安静、明确、可恢复。</h1>
+        <p>本参考覆盖学习视频 App 从首次授权到后台播放的完整体验。正常状态保持克制；出现权限、文件或播放问题时，用明确原因和单一下一步帮助用户恢复。</p>
+        <div class="summary">
+          <div class="summary-card"><strong>12</strong><span>页面与系统状态</span></div>
+          <div class="summary-card"><strong>9</strong><span>操作反馈 Toast</span></div>
+          <div class="summary-card"><strong>13</strong><span>交互行为规则</span></div>
+          <div class="summary-card"><strong>48 dp</strong><span>最小核心触控区域</span></div>
+        </div>
+      </header>
+
+      <section id="core" class="doc-section">
+        <div class="section-head"><h2>核心页面状态</h2><p>覆盖正常、加载、空内容以及筛选无结果。每个状态保留一个明确主操作。</p></div>
+        <div class="state-grid">
+          <article class="state-card">
+            <div class="state-meta"><strong>正常态</strong><span class="tag required">必须</span></div>
+            <div class="phone-stage">
+              <div class="mini-phone">
+                <div class="mini-status"><span>09:41</span><span>5G · 82%</span></div>
+                <div class="mini-header"><div><h3>我的课程</h3><p>选择一个分类，继续专注学习</p></div><span class="mini-action">＋</span></div>
+                <div class="mini-content"><div class="mini-label"><span>学习分类</span><span>4 个相册</span></div><div class="mini-list">
+                  <div class="mini-row"><span class="mini-cover">AI</span><span><strong>AI 与智能体课程</strong><small>12 个视频 · 最近学习</small><span class="mini-progress" style="--w:36%"><i></i></span></span><span>›</span></div>
+                  <div class="mini-row"><span class="mini-cover" style="background:linear-gradient(145deg,#bfdbfe,#2563eb)">PM</span><span><strong>产品经理进阶</strong><small>8 个视频 · 已学习 3 个</small><span class="mini-progress" style="--w:42%"><i></i></span></span><span>›</span></div>
+                  <div class="mini-row"><span class="mini-cover" style="background:linear-gradient(145deg,#ddd6fe,#7c3aed)">BU</span><span><strong>商业与增长</strong><small>15 个视频 · 已学习 2 个</small><span class="mini-progress" style="--w:18%"><i></i></span></span><span>›</span></div>
+                </div></div>
+              </div>
+            </div>
+            <div class="annotation"><strong>规则：</strong>按用户在“管理相册”中的顺序展示；进度取该分类所有视频的综合观看比例。</div>
+          </article>
+
+          <article class="state-card">
+            <div class="state-meta"><strong>加载态</strong><span class="tag required">必须</span></div>
+            <div class="phone-stage">
+              <div class="mini-phone">
+                <div class="mini-status"><span>09:41</span><span>5G · 82%</span></div>
+                <div class="mini-header"><div><h3>我的课程</h3><p>正在读取本地视频</p></div></div>
+                <div class="mini-content"><div class="mini-label"><span>学习分类</span><span>同步中</span></div><div class="mini-list">
+                  <div class="mini-row"><span class="mini-cover skeleton"></span><span><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line short"></span><span class="skeleton mini-progress"></span></span><span></span></div>
+                  <div class="mini-row"><span class="mini-cover skeleton"></span><span><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line short"></span><span class="skeleton mini-progress"></span></span><span></span></div>
+                  <div class="mini-row"><span class="mini-cover skeleton"></span><span><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line short"></span><span class="skeleton mini-progress"></span></span><span></span></div>
+                </div></div>
+              </div>
+            </div>
+            <div class="annotation"><strong>规则：</strong>扫描本地媒体时保留稳定骨架高度，避免内容跳动；超过 8 秒提示“读取时间较长”。</div>
+          </article>
+
+          <article class="state-card">
+            <div class="state-meta"><strong>空态：尚未添加学习相册</strong><span class="tag required">必须</span></div>
+            <div class="phone-stage"><div class="mini-phone"><div class="mini-status"><span>09:41</span><span>5G · 82%</span></div><div class="mini-header"><div><h3>我的课程</h3><p>只显示学习内容</p></div></div><div class="center-state"><div class="state-inner"><span class="state-icon">＋</span><h4>添加你的学习相册</h4><p>从手机本地相册中选择课程分类。娱乐视频不会出现在这里。</p><button class="mini-button">选择学习相册</button></div></div></div></div>
+            <div class="annotation"><strong>规则：</strong>首次授权成功但未选择分类时出现；主按钮直接打开相册选择面板。</div>
+          </article>
+
+          <article class="state-card">
+            <div class="state-meta"><strong>筛选无结果</strong><span class="tag">筛选</span></div>
+            <div class="phone-stage"><div class="mini-phone"><div class="mini-status"><span>09:41</span><span>5G · 82%</span></div><div class="mini-header"><div><h3>管理学习相册</h3><p>搜索：产品课程 2024</p></div></div><div class="center-state"><div class="state-inner"><span class="state-icon info">0</span><h4>没有匹配的相册</h4><p>尝试缩短关键词，或清除筛选后查看全部本地视频相册。</p><button class="mini-button secondary">清除筛选</button></div></div></div></div>
+            <div class="annotation"><strong>规则：</strong>只在相册管理页搜索时出现，不在主课程页增加搜索入口，避免日常使用时增加干扰。</div>
+          </article>
+        </div>
+      </section>
+
+      <section id="permission" class="doc-section">
+        <div class="section-head"><h2>权限与数据源状态</h2><p>Android 可能授予全部视频、部分视频或拒绝权限，界面必须能识别并恢复。</p></div>
+        <div class="state-grid">
+          <article class="state-card">
+            <div class="state-meta"><strong>首次授权</strong><span class="tag required">必须</span></div>
+            <div class="phone-stage"><div class="mini-phone"><div class="mini-status"><span>09:41</span><span>5G · 82%</span></div><div class="center-state" style="height:345px"><div class="state-inner"><span class="state-icon">▣</span><h4>允许读取本地视频</h4><p>用于识别你选择的学习相册。App 不读取照片，也不会上传或修改视频。</p><div class="button-group"><button class="mini-button secondary">暂不</button><button class="mini-button">继续</button></div></div></div></div></div>
+            <div class="annotation"><strong>规则：</strong>先解释用途，再由用户点击“继续”触发系统权限弹窗；只申请视频读取权限。</div>
+          </article>
+
+          <article class="state-card">
+            <div class="state-meta"><strong>权限被拒绝</strong><span class="tag error">阻断</span></div>
+            <div class="phone-stage"><div class="mini-phone"><div class="mini-status"><span>09:41</span><span>5G · 82%</span></div><div class="center-state" style="height:345px"><div class="state-inner"><span class="state-icon error">!</span><h4>无法读取学习视频</h4><p>你尚未授予视频访问权限。开启后，App 才能显示本地学习相册。</p><div class="button-group"><button class="mini-button secondary">稍后</button><button class="mini-button">前往设置</button></div></div></div></div></div>
+            <div class="annotation"><strong>规则：</strong>系统不再允许重复弹窗时，主操作跳转应用权限设置；返回 App 后立即重新检测。</div>
+          </article>
+
+          <article class="state-card">
+            <div class="state-meta"><strong>仅获得部分视频权限</strong><span class="tag warning">部分可用</span></div>
+            <div class="phone-stage"><div class="mini-phone"><div class="mini-status"><span>09:41</span><span>5G · 82%</span></div><div class="mini-header"><div><h3>我的课程</h3><p>当前只能访问部分视频</p></div><span class="mini-action">＋</span></div><div class="partial-banner">只显示系统允许访问的 7 个视频。可随时增加授权。</div><div class="mini-content"><div class="mini-list"><div class="mini-row"><span class="mini-cover">AI</span><span><strong>AI 与智能体课程</strong><small>可访问 5 / 12 个视频</small><span class="mini-progress" style="--w:36%"><i></i></span></span><span>›</span></div><div class="mini-row"><span class="mini-cover" style="background:linear-gradient(145deg,#bfdbfe,#2563eb)">PM</span><span><strong>产品经理进阶</strong><small>可访问 2 / 8 个视频</small></span><span>›</span></div></div></div></div></div>
+            <div class="annotation"><strong>规则：</strong>不把“部分授权”误判为空相册；持续展示可用内容，并提供“增加授权”入口。</div>
+          </article>
+
+          <article class="state-card">
+            <div class="state-meta"><strong>部分相册不可用</strong><span class="tag warning">部分可用</span></div>
+            <div class="phone-stage"><div class="mini-phone"><div class="mini-status"><span>09:41</span><span>5G · 82%</span></div><div class="mini-header"><div><h3>我的课程</h3><p>3 个分类可正常学习</p></div></div><div class="mini-content"><div class="notice warning">“商业与增长”中的视频已被移动或删除，请重新选择相册。</div><div class="mini-list"><div class="mini-row"><span class="mini-cover">AI</span><span><strong>AI 与智能体课程</strong><small>12 个视频</small></span><span>›</span></div><div class="mini-row unavailable"><span class="mini-cover" style="background:linear-gradient(145deg,#ddd6fe,#7c3aed)">BU</span><span><strong>商业与增长</strong><small class="error-copy">相册不可用</small></span><span>!</span></div></div></div></div></div>
+            <div class="annotation"><strong>规则：</strong>可用分类继续工作；不可用分类保留位置并显示原因，避免用户误以为数据被 App 删除。</div>
+          </article>
+        </div>
+      </section>
+
+      <section id="playback" class="doc-section">
+        <div class="section-head"><h2>播放与后台状态</h2><p>覆盖正常播放器、文件异常、画中画和锁屏后台播放。</p></div>
+        <div class="state-grid">
+          <article class="state-card">
+            <div class="state-meta"><strong>播放器正常态</strong><span class="tag required">必须</span></div>
+            <div class="phone-stage"><div class="mini-phone"><div class="player-mini"><div class="mini-status"><span>09:41</span><span>5G · 82%</span></div><div class="player-title"><span class="player-back">‹</span><span>第 3 课：如何搭建 AI Agent</span></div><div class="player-view"><span>▶</span></div><div class="player-bottom"><div class="player-line"><i></i></div><div class="player-buttons"><span>1.25×</span><span>−15</span><span class="player-main">▶</span><span>+15</span><span>▣</span></div></div></div></div></div>
+            <div class="annotation"><strong>规则：</strong>离开页面、进入画中画、锁屏和暂停时均保存进度；看完 95% 以上标记为已完成。</div>
+          </article>
+
+          <article class="state-card">
+            <div class="state-meta"><strong>文件丢失或被移动</strong><span class="tag error">错误</span></div>
+            <div class="phone-stage"><div class="mini-phone"><div class="mini-status"><span>09:41</span><span>5G · 82%</span></div><div class="center-state" style="height:345px"><div class="state-inner"><span class="state-icon error">!</span><h4>找不到这个视频</h4><p>文件可能已被移动或删除。你的播放进度仍会保留。</p><div class="button-group"><button class="mini-button secondary">返回列表</button><button class="mini-button">重新扫描</button></div></div></div></div></div>
+            <div class="annotation"><strong>规则：</strong>不清除历史进度；重新扫描发现同一媒体文件时自动恢复关联。</div>
+          </article>
+
+          <article class="state-card">
+            <div class="state-meta"><strong>视频格式或文件损坏</strong><span class="tag error">错误</span></div>
+            <div class="phone-stage"><div class="mini-phone"><div class="mini-status"><span>09:41</span><span>5G · 82%</span></div><div class="center-state" style="height:345px"><div class="state-inner"><span class="state-icon error">×</span><h4>暂时无法播放</h4><p>视频格式不受支持，或文件已经损坏。可以尝试用系统播放器打开。</p><div class="button-group"><button class="mini-button secondary">返回</button><button class="mini-button">系统打开</button></div></div></div></div></div>
+            <div class="annotation"><strong>规则：</strong>提供系统播放器作为降级方案；若系统也无法播放，不再循环重试。</div>
+          </article>
+
+          <article class="state-card">
+            <div class="state-meta"><strong>画中画与锁屏播放</strong><span class="tag required">必须</span></div>
+            <div class="phone-stage"><div style="width:100%;max-width:290px"><div style="position:relative;height:188px;border-radius:22px;background:linear-gradient(145deg,#d7e4e2,#f7faf9);box-shadow:var(--shadow);overflow:hidden"><div style="padding:18px;color:#435452;font-size:10px">其他 App 界面</div><div style="position:absolute;right:12px;bottom:14px;width:148px;height:84px;border-radius:14px;background:#101a19;box-shadow:0 12px 28px rgba(0,0,0,.28);display:grid;place-items:center;color:white;font-size:11px"><span>课程画中画　▶</span></div></div><div style="margin-top:16px;padding:15px;border-radius:18px;background:#172221;color:white;box-shadow:var(--shadow)"><small style="color:#8edbd3">锁屏媒体控制</small><strong style="display:block;margin:5px 0;font-size:12px">第 3 课：如何搭建 AI Agent</strong><div style="display:flex;justify-content:center;gap:28px;margin-top:12px;font-size:15px"><span>−15</span><span>▶</span><span>+15</span></div></div></div></div>
+            <div class="annotation"><strong>规则：</strong>切换 App 自动进入画中画；拖至左右侧边时继续播放；锁屏后停止渲染画面但声音持续。</div>
+          </article>
+        </div>
+      </section>
+
+      <section id="toast" class="doc-section">
+        <div class="section-head"><h2>Toast 汇总</h2><p>统一位于屏幕底部安全区域上方；成功 2 秒、提示 3 秒、错误 5 秒；同时最多显示 1 条，新消息替换旧消息。</p></div>
+        <div class="toast-board">
+          <div class="toast-item"><span class="toast-dot"></span><span><strong>学习相册已更新</strong><span>保存相册选择后显示，2 秒。</span></span></div>
+          <div class="toast-item"><span class="toast-dot"></span><span><strong>已保存播放进度</strong><span>退出或暂停后显示，2 秒。</span></span></div>
+          <div class="toast-item info"><span class="toast-dot"></span><span><strong>将在画中画中继续播放</strong><span>首次离开播放器时显示，3 秒。</span></span></div>
+          <div class="toast-item info"><span class="toast-dot"></span><span><strong>播放速度已切换为 1.5×</strong><span>更改倍速后显示，2 秒。</span></span></div>
+          <div class="toast-item info"><span class="toast-dot"></span><span><strong>已前进／后退 15 秒</strong><span>点击跳转按钮后显示，2 秒。</span></span></div>
+          <div class="toast-item warning"><span class="toast-dot"></span><span><strong>当前只能访问部分视频</strong><span>权限由全部变为部分时显示，3 秒。</span></span></div>
+          <div class="toast-item warning"><span class="toast-dot"></span><span><strong>读取时间较长，请稍候</strong><span>扫描超过 8 秒时显示，3 秒。</span></span></div>
+          <div class="toast-item error"><span class="toast-dot"></span><span><strong>无法读取这个相册</strong><span>媒体源不可访问时显示，5 秒，并保留重试入口。</span></span></div>
+          <div class="toast-item error"><span class="toast-dot"></span><span><strong>视频播放失败</strong><span>播放内核返回错误时显示，5 秒，并进入错误页面。</span></span></div>
+        </div>
+      </section>
+
+      <section id="boundary" class="doc-section">
+        <div class="section-head"><h2>边界情况</h2><p>这些情况不改变主要视觉风格，但必须在实现和测试中覆盖。</p></div>
+        <div class="boundary-grid">
+          <div class="boundary-card"><strong>超长相册与视频名称</strong><p>列表最多显示 2 行，超出省略；播放器标题单行滚动或省略，完整名称可在详情中查看。</p></div>
+          <div class="boundary-card"><strong>大量分类与视频</strong><p>分类和视频均使用惰性列表；滚动时只加载可见缩略图，避免一次性解码。</p></div>
+          <div class="boundary-card"><strong>相册重名</strong><p>名称相同时在管理页补充路径末级或视频数量，首页保持简洁。</p></div>
+          <div class="boundary-card"><strong>视频被外部删除</strong><p>下次进入或刷新时标记不可用，不修改剩余分类，也不清除已保存进度。</p></div>
+          <div class="boundary-card"><strong>权限在系统设置中变化</strong><p>每次回到前台重新检查权限，不永久缓存权限状态。</p></div>
+          <div class="boundary-card"><strong>屏幕旋转与比例变化</strong><p>竖屏展示控制层，横屏默认全屏；切换时维持播放位置和播放状态。</p></div>
+          <div class="boundary-card"><strong>画中画贴边收纳</strong><p>收纳行为由 Android／HyperOS 管理；App 保持播放，并响应系统提供的展开、暂停和关闭操作。</p></div>
+          <div class="boundary-card"><strong>后台限制与省电策略</strong><p>若系统终止后台播放，回到 App 时提示原因和恢复入口，不引导用户关闭全局安全策略。</p></div>
+        </div>
+      </section>
+
+      <section id="rules" class="doc-section">
+        <div class="section-head"><h2>交互行为规则表</h2><p>开发与验收按此表映射用户动作、系统处理及反馈。</p></div>
+        <div class="rules-wrap">
+          <table>
+            <thead><tr><th>触发</th><th>用户操作</th><th>系统行为</th><th>反馈</th></tr></thead>
+            <tbody>
+              <tr><td>首次使用</td><td>点击“继续”</td><td>请求 Android 视频读取权限，只请求视频，不请求照片。</td><td>授权成功后进入相册选择；拒绝则进入权限说明页。</td></tr>
+              <tr><td>相册管理</td><td>勾选多个学习相册并保存</td><td>持久化相册标识，扫描每个相册中的可访问视频。</td><td>返回首页并显示“学习相册已更新”。</td></tr>
+              <tr><td>首页</td><td>点击课程分类</td><td>加载该分类下可访问的视频，按最近添加排序。</td><td>进入视频列表；空分类显示空态。</td></tr>
+              <tr><td>视频列表</td><td>点击视频</td><td>读取媒体地址及历史进度，初始化播放器。</td><td>进入播放器并从上次位置继续；首次播放从 0 开始。</td></tr>
+              <tr><td>播放器</td><td>点击播放／暂停</td><td>切换播放状态，暂停时保存当前进度。</td><td>按钮状态同步变化；暂停时提示已保存。</td></tr>
+              <tr><td>播放器</td><td>点击前进／后退 15 秒</td><td>在合法范围内跳转；不允许小于 0 或超过视频时长。</td><td>显示对应 Toast，进度条同步。</td></tr>
+              <tr><td>播放器</td><td>切换倍速</td><td>在 0.5×、0.75×、1×、1.25×、1.5×、2× 间切换。</td><td>显示当前倍速；下个视频沿用选择。</td></tr>
+              <tr><td>系统</td><td>用户切换到其他 App</td><td>若视频正在播放则自动进入画中画；暂停状态不自动进入。</td><td>首次显示画中画提示，播放不中断。</td></tr>
+              <tr><td>系统</td><td>锁定屏幕</td><td>保持媒体服务和声音播放，停止无意义的视频画面渲染。</td><td>锁屏显示标题、播放／暂停和前后跳转。</td></tr>
+              <tr><td>系统</td><td>拖动画中画到左右边缘</td><td>由 Android／HyperOS 收纳小窗，媒体会话保持运行。</td><td>露出系统规定的可恢复区域，点击后重新展开。</td></tr>
+              <tr><td>异常</td><td>视频文件被移动或删除</td><td>停止加载并保留历史进度，重新扫描媒体库。</td><td>显示“找不到这个视频”，提供返回和重新扫描。</td></tr>
+              <tr><td>异常</td><td>权限变为部分或被撤回</td><td>重新计算可访问相册和视频，不删除用户原有分类配置。</td><td>显示权限横幅；可用内容继续展示。</td></tr>
+              <tr><td>异常</td><td>播放器无法解码视频</td><td>停止自动重试，记录错误类型，并提供系统播放器降级入口。</td><td>进入播放错误页，显示“系统打开”操作。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
